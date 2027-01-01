@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sütikutyus – Szorzótábla (2–9)</title>
+  <style>
+    :root {
+      --bg: #fff5f8;
+      --card: #ffffff;
+      --accent: #e84388;
+      --text: #2d2235;
+      --muted: #6e5e78;
+      --ok: #15803d;
+      --err: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+    }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(180deg, #ffe6f0 0%, var(--bg) 45%, #fff9ec 100%);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(8px, 3vw, 20px);
+    }
+    .app {
+      width: 100%;
+      max-width: 740px;
+      background: var(--card);
+      border-radius: clamp(16px, 3.5vw, 24px);
+      box-shadow: 0 18px 45px rgba(232, 67, 136, 0.14);
+      padding: clamp(14px, 3.5vw, 24px);
+      border: 2px solid #fbd5e5;
+      position: relative;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: clamp(1.05rem, 4.2vw, 1.4rem); line-height: 1.25; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; font-weight: 700; font-size: clamp(0.75rem, 3vw, 0.88rem); }
+    .badge {
+      background: #fff3c4;
+      color: #7c4a00;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge.warn { background: #fee2e2; color: #991b1b; }
+    .badge.guest { background: #ede9fe; color: #5b21b6; }
+    .stage {
+      position: relative;
+      background: linear-gradient(180deg, #ffffff, #fff0f6);
+      border: 2px dashed #f5b8d1;
+      border-radius: 18px;
+      padding: clamp(10px, 2.8vw, 16px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      min-height: 132px;
+    }
+    #dogWrap { flex: 0 0 auto; }
+    #dogWrap svg { width: clamp(92px, 24vw, 132px); height: auto; display: block; }
+    .bubble {
+      background: #fff;
+      border: 2px solid #f29bc0;
+      border-radius: 16px;
+      padding: 11px 14px;
+      font-weight: 700;
+      font-size: clamp(0.9rem, 3.4vw, 1rem);
+      line-height: 1.4;
+      flex: 1 1 200px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .dog-jump { animation: dogJump 0.45s ease 2; }
+    @keyframes dogJump {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-18px); }
+    }
+    .tail-wag { transform-origin: 112px 108px; animation: wag 0.3s infinite alternate ease-in-out; }
+    .tail-slow { transform-origin: 112px 108px; animation: wag 1.7s infinite alternate ease-in-out; }
+    @keyframes wag { from { transform: rotate(-16deg); } to { transform: rotate(20deg); } }
+
+    .leg-run-a { transform-origin: 62px 126px; animation: legA 0.22s infinite alternate ease-in-out; }
+    .leg-run-b { transform-origin: 96px 126px; animation: legB 0.22s infinite alternate ease-in-out; }
+    @keyframes legA { from { transform: rotate(-22deg); } to { transform: rotate(24deg); } }
+    @keyframes legB { from { transform: rotate(24deg); } to { transform: rotate(-22deg); } }
+
+    .coin-drop {
+      position: fixed;
+      top: -30px;
+      font-size: 1.5rem;
+      animation: fall 1.2s linear forwards;
+      pointer-events: none;
+      z-index: 50;
+    }
+    @keyframes fall { to { transform: translateY(105vh) rotate(360deg); opacity: 0; } }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+    input[type="number"], input[type="email"], input[type="text"] {
+      border: 2px solid #e5d5de;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 16px;
+      font-weight: 600;
+      max-width: 100%;
+    }
+    button, a.btn-link {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: clamp(0.92rem, 3.4vw, 1rem);
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active, a.btn-link:active { transform: scale(0.97); }
+    button.secondary, a.btn-link.secondary { background: #f3e8ee; color: var(--text); }
+    button.danger { background: #fee2e2; color: #991b1b; }
+    button.player-btn { background: #fff0f6; color: var(--accent); border: 2px solid #f29bc0; min-width: 112px; }
+    button.player-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .lobby-box { text-align: center; padding: 10px 4px 8px; }
+    .lobby-box p {
+      margin: 0 auto 14px;
+      max-width: 560px;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: clamp(0.9rem, 3.4vw, 1rem);
+      line-height: 1.5;
+    }
+    .player-picker {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .mode-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 10px 0 12px;
+    }
+    button.mode-btn {
+      background: #f5f3ff;
+      color: #5b21b6;
+      border: 2px solid #ddd6fe;
+      padding: 9px 14px;
+      font-size: clamp(0.84rem, 3.1vw, 0.94rem);
+    }
+    button.mode-btn.active {
+      background: #7c3aed;
+      color: #fff;
+      border-color: #7c3aed;
+    }
+    .player-buttons-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      width: 100%;
+    }
+    .player-picker input[type="text"] {
+      width: min(260px, 100%);
+      text-align: center;
+    }
+    .mode-hint {
+      font-size: clamp(0.8rem, 3.1vw, 0.88rem);
+      font-weight: 700;
+      color: #5b21b6;
+      margin-bottom: 12px;
+      min-height: 20px;
+    }
+    .start-big { font-size: 1.1rem; padding: 14px 26px; border-radius: 16px; width: min(320px, 100%); }
+    .quiz-box { text-align: center; padding: 6px 0 4px; }
+    .progress { font-size: clamp(0.82rem, 3.2vw, 0.94rem); color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+    .timer-bar-wrap {
+      width: 100%;
+      height: 12px;
+      background: #f3e8ee;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px auto 14px;
+    }
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #16a34a, #eab308, #dc2626);
+      transition: width 0.1s linear;
+    }
+    .question { font-size: clamp(1.9rem, 9vw, 2.6rem); font-weight: 900; margin: 10px 0 14px; letter-spacing: 1px; }
+    .answer-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .answer-row input { width: min(170px, 60%); text-align: center; font-size: 1.45rem; }
+    .feedback { min-height: 28px; margin-top: 12px; font-weight: 800; font-size: clamp(0.88rem, 3.3vw, 1rem); }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+
+    .summary {
+      background: #fff9fb;
+      border: 2px solid #f5c2d7;
+      border-radius: 18px;
+      padding: clamp(12px, 3vw, 18px);
+    }
+    .summary h2 { margin-top: 0; text-align: center; font-size: clamp(1.15rem, 4.5vw, 1.45rem); }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .kpi {
+      background: #fff;
+      border: 1px solid #f0d0de;
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+    .kpi .val { font-size: clamp(1.05rem, 4vw, 1.3rem); font-weight: 900; color: var(--accent); }
+    .kpi .lbl { font-size: 0.76rem; color: var(--muted); }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
+    table { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 0.85rem; background: #fff; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid #f3e4ec; text-align: left; }
+    th { background: #fdf0f5; font-weight: 800; }
+    .action-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+    .action-row input[type="email"] { flex: 1 1 220px; }
+
+    @media (max-width: 480px) {
+      .stage { flex-direction: column; text-align: center; }
+      .player-buttons-row .player-btn { flex: 1 1 0; }
+      .answer-row, .action-row { flex-direction: column; align-items: stretch; }
+      .answer-row input { width: 100%; }
+      button, a.btn-link { width: 100%; }
+      .player-buttons-row .player-btn { width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1 id="appTitle">🐶 Sütikutyus – Szorzótábla (2–9)</h1>
+      <div class="badges">
+        <span class="badge" id="playerBadge">👤 Lizi</span>
+        <span class="badge" id="scoreBadge">⭐ 0 / 0</span>
+        <span class="badge" id="coinsBadge">🪙 0.00 CHF</span>
+        <span class="badge" id="timerBadge">⏱️ 0.0 / 5.0 mp</span>
+      </div>
+    </header>
+
+    <div class="stage">
+      <div id="dogWrap">
+        <svg width="132" height="136" viewBox="0 0 160 168" aria-label="Rudi Sütikutyus">
+          <ellipse cx="80" cy="158" rx="46" ry="7" fill="#f3d5e3" />
+          <path id="dogTail" class="tail-wag" d="M 112 108 Q 140 90 145 75" stroke="#b5733a" stroke-width="10" stroke-linecap="round" fill="none" />
+          <g id="backLegs">
+            <rect x="46" y="122" width="16" height="28" rx="8" fill="#c8894b" stroke="#8c5320" stroke-width="2.2" />
+            <ellipse cx="52" cy="150" rx="11" ry="6" fill="#f7dec0" stroke="#8c5320" stroke-width="2" />
+            <rect x="96" y="122" width="16" height="28" rx="8" fill="#b5733a" stroke="#8c5320" stroke-width="2.2" />
+            <ellipse cx="104" cy="150" rx="11" ry="6" fill="#f7dec0" stroke="#8c5320" stroke-width="2" />
+          </g>
+          <ellipse cx="80" cy="108" rx="36" ry="27" fill="#d99b58" stroke="#8c5320" stroke-width="2.5" />
+          <ellipse cx="80" cy="113" rx="18" ry="17" fill="#f7dec0" />
+          <g id="frontLegs">
+            <rect x="56" y="124" width="14" height="28" rx="7" fill="#e0a463" stroke="#8c5320" stroke-width="2.2" />
+            <ellipse cx="61" cy="152" rx="10" ry="6" fill="#fff3e4" stroke="#8c5320" stroke-width="2" />
+            <rect x="88" y="124" width="14" height="28" rx="7" fill="#d99b58" stroke="#8c5320" stroke-width="2.2" />
+            <ellipse cx="95" cy="152" rx="10" ry="6" fill="#fff3e4" stroke="#8c5320" stroke-width="2" />
+          </g>
+          <path d="M 56 88 Q 80 96 104 88" stroke="#ff4d8d" stroke-width="7" stroke-linecap="round" fill="none" />
+          <circle cx="80" cy="96" r="6" fill="#ffd166" stroke="#b8860b" stroke-width="1.5" />
+          <g id="dogEars">
+            <ellipse cx="42" cy="64" rx="13" ry="22" fill="#8c5320" stroke="#5e3512" stroke-width="2" />
+            <ellipse cx="118" cy="64" rx="13" ry="22" fill="#8c5320" stroke="#5e3512" stroke-width="2" />
+          </g>
+          <ellipse cx="80" cy="62" rx="34" ry="28" fill="#e0a463" stroke="#8c5320" stroke-width="2.5" />
+          <ellipse cx="65" cy="56" rx="11" ry="12" fill="#b5733a" />
+          <ellipse cx="80" cy="72" rx="17" ry="12" fill="#fff3e4" />
+          <circle cx="65" cy="56" r="5" fill="#2b1b10" />
+          <circle cx="95" cy="56" r="5" fill="#2b1b10" />
+          <ellipse cx="80" cy="67" rx="6" ry="4.5" fill="#2b1b10" />
+          <path id="dogMouth" d="M 70 74 Q 80 82 90 74" stroke="#2b1b10" stroke-width="2.4" fill="none" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div class="bubble" id="bubble">Szia! Válaszd ki a játékost, majd nyomd meg a Kezdés gombot!</div>
+    </div>
+
+    <div class="controls" id="controlsBar" hidden>
+<button id="restartBtn" type="button" class="secondary">Új kör / Játékosváltás</button>
+      <button id="speechToggleBtn" type="button" class="secondary" aria-pressed="true">🔊 Beszéd: BE</button>
+      <span id="controlsLimitText" style="font-size:0.82rem;color:var(--muted);font-weight:600;">Limit: <strong>5 mp / feladat</strong> (2–9, 20 kérdés)</span>
+    </div>
+
+    <div class="lobby-box" id="lobbyBox">
+      <div class="player-picker">
+        <div class="player-buttons-row">
+          <button type="button" class="player-btn active" data-player="Lizi">Lizi</button>
+          <button type="button" class="player-btn" data-player="Katica">Katica</button>
+        </div>
+        <input id="customPlayerInput" type="text" maxlength="24" placeholder="Egyéb játékos neve..." aria-label="Egyéb játékos neve" />
+      </div>
+      <div class="mode-picker">
+        <button type="button" class="mode-btn active" data-mode="mult29">✖️ Szorzótábla (2–9)</button>
+        <button type="button" class="mode-btn" data-mode="sq1020">² Négyzetek (10×10–20×20)</button>
+      </div>
+      <div class="mode-hint" id="modeHint">CHF pénzszámolás aktív (Lizi).</div>
+      <p id="modeDesc"><strong>20 feladat</strong> a <strong>2–9-es</strong> szorzótáblából, kérdésenként <strong>5 másodperces</strong> limittel. Az időzítő csak a gombnyomás után indul!</p>
+      <button id="startBtn" type="button" class="start-big">🚀 Kezdés!</button>
+    </div>
+
+    <div class="quiz-box" id="quizBox" hidden>
+      <div class="progress" id="progressText">Feladat 1 / 20 • Max 5 mp</div>
+      <div class="timer-bar-wrap"><div class="timer-bar" id="timerBar"></div></div>
+      <div class="question" id="questionText">7 × 8 = ?</div>
+      <div class="answer-row">
+        <input id="answerInput" type="number" inputmode="numeric" placeholder="?" autocomplete="off" />
+        <button id="submitBtn" type="button">Mehet!</button>
+      </div>
+      <div class="feedback" id="feedbackText"></div>
+      <div class="action-row" id="quizAbortRow" style="margin-top:14px;" hidden>
+        <button id="abortBtn" type="button" class="danger">🛑 Játék megszakítása</button>
+      </div>
+    </div>
+
+    <div class="summary" id="summaryBox" hidden>
+      <h2 id="summaryTitle">🎉 Kész is van!</h2>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <p id="summaryText" style="text-align:center;font-weight:700;"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Feladat</th>
+              <th>Válasz</th>
+              <th>Állapot</th>
+              <th>Idő</th>
+              <th>Pont</th>
+            </tr>
+          </thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </div>
+      <div class="action-row">
+        <input id="parentEmail" type="email" value="attila.nagy8205@gmail.com" placeholder="Szülő e-mail címe" />
+        <button id="resetEmailBtn" type="button" class="secondary">↩️ Alap e-mail</button>
+        <button id="sendEmailBtn" type="button">📧 Eredmény küldése</button>
+        <a id="mailtoFallback" class="btn-link secondary" href="#">Levélprogramban</a>
+      </div>
+      <div class="action-row">
+        <button id="downloadTxtBtn" type="button" class="secondary">📄 Rekordok mentése (.txt)</button>
+        <button id="copyTxtBtn" type="button" class="secondary">📋 Másolás</button>
+      </div>
+      <div class="feedback" id="emailStatus" style="text-align:center;"></div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener("error", function (e) {
+      var b = document.getElementById("bubble");
+      if (b) b.textContent = "Hiba történt: " + (e.message || "ismeretlen hiba");
+    });
+
+    const DEFAULT_PARENT_EMAIL = "attila.nagy8205@gmail.com";
+    const TOTAL_Q = 20;
+    const LIMIT_PER_Q_SEC = 5;
+    const TOO_SLOW_MSG = "Ezt gyorsabban kell!";
+    const ARCHIVE_KEY = "cookiepuppy_daily_records_archive_v1";
+    const SPEECH_PREF_KEY = "cookiepuppy_speech_enabled_v1";
+
+    const PRAISES = [
+      "Szuper vagy, {name}! Csörögnek a frankok!",
+      "Vau-vau! Ez villámgyors és tökéletes volt!",
+      "Fantasztikus, {name}! Rudi büszke rád!",
+      "Hatalmas találat! Megyünk tovább!"
+    ];
+    const ENCOURAGEMENTS = [
+      "Ejnye-bejnye {name}, sebaj! A jó válasz: {ans}. Fussunk neki a következőnek!",
+      "Majdnem meglett! A helyes válasz {ans} volt — következőre összejön!",
+      "Semmi gond, {name}! {ans} a jó válasz, gyakorlással menni fog!"
+    ];
+
+    let speechEnabled = true;
+    try {
+      const savedSpeech = localStorage.getItem(SPEECH_PREF_KEY);
+      if (savedSpeech !== null) speechEnabled = savedSpeech === "true";
+    } catch (_) {}
+
+    function syncSpeechToggleUI() {
+      const btn = document.getElementById("speechToggleBtn");
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", String(speechEnabled));
+      btn.textContent = speechEnabled ? "🔊 Beszéd: BE" : "🔇 Beszéd: KI";
+    }
+
+    function toggleSpeech() {
+      speechEnabled = !speechEnabled;
+      try {
+        localStorage.setItem(SPEECH_PREF_KEY, String(speechEnabled));
+      } catch (_) {}
+      if (!speechEnabled && "speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      syncSpeechToggleUI();
+    }
+
+    let audioCtx = null;
+    function getCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playCoinClink(count = 6) {
+      const ctx = getCtx();
+      if (!ctx) return;
+      const notes = [2637, 3136, 3520, 4186, 4698];
+      for (let i = 0; i < count; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const t = ctx.currentTime + i * 0.065;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(notes[i % notes.length], t);
+        gain.gain.setValueAtTime(0.18, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.23);
+      }
+    }
+
+    function playBark() {
+      const ctx = getCtx();
+      if (!ctx) return;
+      [0, 0.16].forEach((offset) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const t = ctx.currentTime + offset;
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(380, t);
+        osc.frequency.exponentialRampToValueAtTime(660, t + 0.06);
+        osc.frequency.exponentialRampToValueAtTime(280, t + 0.13);
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.15);
+      });
+    }
+
+    function playWhimper() {
+      const ctx = getCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = ctx.currentTime;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(460, t);
+      osc.frequency.exponentialRampToValueAtTime(220, t + 0.3);
+      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.33);
+    }
+
+    // Beszédfelolvasás böngésző fallbackkel (kikapcsolható)
+    function speakHu(text) {
+      if (!speechEnabled) return;
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "hu-HU";
+        const voices = window.speechSynthesis.getVoices() || [];
+        const huVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("hu"));
+        if (huVoice) u.voice = huVoice;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    if ("speechSynthesis" in window && typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+      window.speechSynthesis.onvoiceschanged = function () {};
+    }
+
+    function spawnCoins() {
+      const icons = ["🪙", "✨", "🍪", "⭐"];
+      for (let i = 0; i < 14; i++) {
+        const el = document.createElement("div");
+        el.className = "coin-drop";
+        el.textContent = icons[i % icons.length];
+        el.style.left = Math.random() * 92 + "vw";
+        el.style.animationDelay = (Math.random() * 0.25) + "s";
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1500);
+      }
+    }
+
+    function setDogMood(mood) {
+      const wrap = document.getElementById("dogWrap");
+      const tail = document.getElementById("dogTail");
+      const ears = document.getElementById("dogEars");
+      const mouth = document.getElementById("dogMouth");
+      const frontLegs = document.getElementById("frontLegs");
+      const backLegs = document.getElementById("backLegs");
+
+      wrap.classList.remove("dog-jump");
+      tail.setAttribute("class", mood === "sad" ? "tail-slow" : "tail-wag");
+      frontLegs.setAttribute("class", mood === "happy" ? "leg-run-a" : "");
+      backLegs.setAttribute("class", mood === "happy" ? "leg-run-b" : "");
+
+      if (mood === "happy") {
+        void wrap.offsetWidth;
+        wrap.classList.add("dog-jump");
+        ears.innerHTML =
+          '<ellipse cx="42" cy="48" rx="13" ry="22" transform="rotate(-18 42 48)" fill="#8c5320" stroke="#5e3512" stroke-width="2" />' +
+          '<ellipse cx="118" cy="48" rx="13" ry="22" transform="rotate(18 118 48)" fill="#8c5320" stroke="#5e3512" stroke-width="2" />';
+        mouth.setAttribute("d", "M 69 74 Q 80 86 91 74");
+      } else if (mood === "sad") {
+        ears.innerHTML =
+          '<ellipse cx="42" cy="78" rx="12" ry="24" fill="#8c5320" stroke="#5e3512" stroke-width="2" />' +
+          '<ellipse cx="118" cy="78" rx="12" ry="24" fill="#8c5320" stroke="#5e3512" stroke-width="2" />';
+        mouth.setAttribute("d", "M 71 81 Q 80 74 89 81");
+      } else {
+        ears.innerHTML =
+          '<ellipse cx="42" cy="64" rx="13" ry="22" fill="#8c5320" stroke="#5e3512" stroke-width="2" />' +
+          '<ellipse cx="118" cy="64" rx="13" ry="22" fill="#8c5320" stroke="#5e3512" stroke-width="2" />';
+        mouth.setAttribute("d", "M 70 74 Q 80 82 90 74");
+      }
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function normalizeName(raw) {
+      return (raw || "").trim();
+    }
+
+    function isKnownPlayer(name) {
+      const low = name.toLowerCase();
+      return low === "katica" || low === "lizi";
+    }
+
+    function getActivePlayer() {
+      const custom = normalizeName(document.getElementById("customPlayerInput").value);
+      if (custom) return custom;
+      const activeBtn = document.querySelector(".player-btn.active");
+      return activeBtn ? activeBtn.dataset.player : "Lizi";
+    }
+
+    function syncPlayerUI() {
+      const name = getActivePlayer();
+      const paid = isKnownPlayer(name);
+      const pBadge = document.getElementById("playerBadge");
+      pBadge.textContent = "👤 " + name;
+      pBadge.className = paid ? "badge" : "badge guest";
+      document.getElementById("modeHint").textContent = paid
+        ? "CHF pénzszámolás aktív (" + name + ")."
+        : "Vendég mód: a pénzszámolás kikapcsolva (0.00 CHF).";
+      updateBadges(0);
+    }
+
+    function recordKey(player) {
+      return "cookiepuppy_daily_record_" + todayKey() + "_" + player.toLowerCase();
+    }
+
+    function loadArchive() {
+      try {
+        const raw = localStorage.getItem(ARCHIVE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveArchive(archive) {
+      try {
+        localStorage.setItem(ARCHIVE_KEY, JSON.stringify(archive));
+      } catch (_) {}
+    }
+
+    function loadDailyRecord(player) {
+      try {
+        const raw = localStorage.getItem(recordKey(player));
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveDailyRecord(player, score, moneyLabel, reportText) {
+      const day = todayKey();
+      const archive = loadArchive();
+      const entryId = day + "_" + player.toLowerCase();
+      let prev = loadDailyRecord(player);
+      let isNewRecord = false;
+
+      if (!prev || score > prev.score) {
+        prev = {
+          day,
+          player,
+          score,
+          moneyLabel,
+          reportText,
+          savedAt: new Date().toISOString()
+        };
+        isNewRecord = true;
+        try {
+          localStorage.setItem(recordKey(player), JSON.stringify(prev));
+        } catch (_) {}
+      } else if (reportText && !prev.reportText) {
+        prev.reportText = reportText;
+        try {
+          localStorage.setItem(recordKey(player), JSON.stringify(prev));
+        } catch (_) {}
+      }
+
+      archive[entryId] = prev;
+      saveArchive(archive);
+      return { record: prev, isNewRecord };
+    }
+
+    function buildTxtArchiveContent() {
+      const archive = loadArchive();
+      const entries = Object.values(archive).sort((a, b) => {
+        const ka = a.day + "_" + a.player;
+        const kb = b.day + "_" + b.player;
+        return kb.localeCompare(ka);
+      });
+      if (!entries.length) return "Nincs még elmentett napi rekord.";
+      const NL = "\n";
+      const SEP = NL + NL + "----------------------------------------" + NL + NL;
+      const blocks = entries.map((e) =>
+        "=== " + e.day + " | " + e.player + " | Rekord: " + e.score + " pt | " + (e.moneyLabel || "") + " ===" + NL + (e.reportText || "")
+      );
+      return "SÜTIKUTYUS – NAPI REKORDOK" + NL + "Exportálva: " + new Date().toLocaleString("hu-HU") + NL + NL + blocks.join(SEP);
+    }
+
+    function downloadTxtRecords() {
+      const content = buildTxtArchiveContent();
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sutikutyus-napi-rekordok-" + todayKey() + ".txt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const statusEl = document.getElementById("emailStatus");
+      statusEl.textContent = "📄 TXT fájl letöltve a napi rekordokkal.";
+      statusEl.className = "feedback ok";
+    }
+
+    async function copyTxtRecords() {
+      const content = buildTxtArchiveContent();
+      const statusEl = document.getElementById("emailStatus");
+      try {
+        await navigator.clipboard.writeText(content);
+        statusEl.textContent = "📋 Rekordok vágólapra másolva.";
+        statusEl.className = "feedback ok";
+      } catch (_) {
+        statusEl.textContent = "A vágólap nem érhető el; használd a TXT letöltés gombot.";
+        statusEl.className = "feedback err";
+      }
+    }
+
+    let gameMode = "mult29"; // "mult29" | "sq1020"
+    let currentTotalQ = TOTAL_Q;
+    let currentLimitSec = LIMIT_PER_Q_SEC;
+    let questions = [];
+    let results = [];
+    let idx = 0;
+    let correct = 0;
+    let totalPoints = 0;
+    let coinsChf = 0;
+    let locked = false;
+    let qStartMs = 0;
+    let totalElapsedSec = 0;
+    let tickInterval = null;
+    let nextQTimeout = null;
+    let lastReportText = "";
+    let activePlayer = "Lizi";
+    let paidMode = true;
+    let dailyRecordScore = 0;
+
+    function getModeLabel() {
+      return gameMode === "sq1020" ? "Négyzetek (10–20)" : "Szorzótábla (2–9)";
+    }
+
+    function syncModeUI() {
+      const desc = document.getElementById("modeDesc");
+      const title = document.getElementById("appTitle");
+      const ctrl = document.getElementById("controlsLimitText");
+      if (gameMode === "sq1020") {
+        currentTotalQ = 11;
+        currentLimitSec = 8;
+        if (title) title.textContent = "🐶 Sütikutyus – Négyzetek (10×10–20×20)";
+        if (desc) desc.innerHTML = '<strong>11 feladat</strong> a <strong>10×10 … 20×20</strong> négyzetszámokból (megkeverve), kérdésenként <strong>8 másodperces</strong> limittel. Az időzítő csak a gombnyomás után indul!';
+        if (ctrl) ctrl.innerHTML = 'Limit: <strong>8 mp / feladat</strong> (10×10–20×20, 11 kérdés)';
+      } else {
+        currentTotalQ = TOTAL_Q;
+        currentLimitSec = LIMIT_PER_Q_SEC;
+        if (title) title.textContent = "🐶 Sütikutyus – Szorzótábla (2–9)";
+        if (desc) desc.innerHTML = '<strong>20 feladat</strong> a <strong>2–9-es</strong> szorzótáblából, kérdésenként <strong>5 másodperces</strong> limittel. Az időzítő csak a gombnyomás után indul!';
+        if (ctrl) ctrl.innerHTML = 'Limit: <strong>5 mp / feladat</strong> (2–9, 20 kérdés)';
+      }
+      updateBadges(0);
+    }
+
+    function rand2to9() {
+      return Math.floor(Math.random() * 8) + 2;
+    }
+
+    function computeWeightedPoints(isCorrect, elapsedSec, timedOut) {
+      if (!isCorrect || timedOut) return 0;
+      const ratio = currentLimitSec / Math.max(elapsedSec, 0.5);
+      const weight = Math.max(0.5, Math.min(2.0, ratio));
+      return Math.round(100 * weight);
+    }
+
+    function showLobby(customMsg) {
+      clearInterval(tickInterval);
+      clearTimeout(nextQTimeout);
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      locked = false;
+      correct = 0;
+      totalPoints = 0;
+      coinsChf = 0;
+      totalElapsedSec = 0;
+      document.getElementById("lobbyBox").hidden = false;
+      document.getElementById("quizBox").hidden = true;
+      document.getElementById("quizAbortRow").hidden = true;
+      document.getElementById("summaryBox").hidden = true;
+      document.getElementById("controlsBar").hidden = true;
+      document.getElementById("quizAbortRow").hidden = true;
+      document.getElementById("quizAbortRow").hidden = true;
+      document.getElementById("timerBar").style.width = "100%";
+      document.getElementById("bubble").textContent = customMsg || "Szia! Válaszd ki a játékost, majd nyomd meg a Kezdés gombot!";
+      setDogMood("idle");
+      syncPlayerUI();
+    }
+
+    function abortGame() {
+      showLobby("Játék megszakítva. Ha készen állsz, indíts új kört!");
+    }
+
+    function buildRound() {
+      clearInterval(tickInterval);
+      clearTimeout(nextQTimeout);
+      activePlayer = getActivePlayer();
+      paidMode = isKnownPlayer(activePlayer);
+
+      syncModeUI();
+      questions = [];
+      results = [];
+      if (gameMode === "sq1020") {
+        for (let n = 10; n <= 20; n++) {
+          questions.push({ a: n, b: n, ans: n * n });
+        }
+        for (let i = questions.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = questions[i];
+          questions[i] = questions[j];
+          questions[j] = tmp;
+        }
+      } else {
+        for (let i = 0; i < currentTotalQ; i++) {
+          const a = rand2to9();
+          const b = rand2to9();
+          questions.push({ a, b, ans: a * b });
+        }
+      }
+      idx = 0; correct = 0; totalPoints = 0; coinsChf = 0; totalElapsedSec = 0; locked = false;
+      document.getElementById("lobbyBox").hidden = true;
+      document.getElementById("summaryBox").hidden = true;
+      document.getElementById("quizBox").hidden = false;
+      document.getElementById("quizAbortRow").hidden = false;
+      document.getElementById("controlsBar").hidden = false;
+      document.getElementById("quizAbortRow").hidden = false;
+      document.getElementById("emailStatus").textContent = "";
+      document.getElementById("bubble").textContent = "Hajrá " + activePlayer + "! " + currentLimitSec + " mp / feladat!";
+      setDogMood("happy");
+      playBark();
+      speakHu("Hajrá " + activePlayer + "!");
+      updateBadges(0);
+      renderQuestion();
+      startTick();
+    }
+
+    function startTick() {
+      clearInterval(tickInterval);
+      tickInterval = setInterval(() => {
+        if (locked || document.getElementById("quizBox").hidden === true) return;
+        const curSec = (performance.now() - qStartMs) / 1000;
+        updateBadges(curSec);
+        const pct = Math.max(0, (1 - curSec / currentLimitSec) * 100);
+        document.getElementById("timerBar").style.width = pct + "%";
+        if (curSec >= currentLimitSec) {
+          submitAnswer(true);
+        }
+      }, 100);
+    }
+
+    function updateBadges(curSec) {
+      document.getElementById("scoreBadge").textContent = "⭐ " + correct + " / " + currentTotalQ + " (" + totalPoints + " pt)";
+      document.getElementById("coinsBadge").textContent = paidMode
+        ? "🪙 " + coinsChf.toFixed(2) + " CHF"
+        : "🪙 0.00 CHF (ki)";
+      const tBadge = document.getElementById("timerBadge");
+      tBadge.textContent = "⏱️ " + curSec.toFixed(1) + " / " + currentLimitSec.toFixed(1) + " mp";
+      tBadge.className = curSec >= currentLimitSec - 1.5 ? "badge warn" : "badge";
+    }
+
+    function renderQuestion() {
+      const q = questions[idx];
+      document.getElementById("progressText").textContent = "Feladat " + (idx + 1) + " / " + currentTotalQ + " • Max " + currentLimitSec + " mp";
+      document.getElementById("questionText").textContent = q.a + " × " + q.b + " = ?";
+      document.getElementById("feedbackText").textContent = "";
+      document.getElementById("feedbackText").className = "feedback";
+      document.getElementById("timerBar").style.width = "100%";
+      const inp = document.getElementById("answerInput");
+      inp.value = "";
+      inp.focus();
+      qStartMs = performance.now();
+    }
+
+    function submitAnswer(timedOut = false) {
+      if (locked || document.getElementById("quizBox").hidden === true) return;
+      const inp = document.getElementById("answerInput");
+      if (!timedOut && inp.value.trim() === "") return;
+      locked = true;
+
+      const rawElapsed = (performance.now() - qStartMs) / 1000;
+      const elapsedSec = timedOut ? currentLimitSec : Math.min(currentLimitSec, Math.max(0.2, rawElapsed));
+      totalElapsedSec += elapsedSec;
+
+      const q = questions[idx];
+      const userVal = timedOut ? null : Number(inp.value.trim());
+      const isCorrect = !timedOut && userVal === q.ans;
+      const pts = computeWeightedPoints(isCorrect, elapsedSec, timedOut);
+      const fb = document.getElementById("feedbackText");
+
+      if (timedOut) {
+        setDogMood("sad");
+        playWhimper();
+        document.getElementById("bubble").textContent = TOO_SLOW_MSG;
+        fb.textContent = "⏱️ " + TOO_SLOW_MSG + " (" + q.a + " × " + q.b + " = " + q.ans + ")";
+        fb.className = "feedback err";
+        speakHu(TOO_SLOW_MSG);
+      } else if (isCorrect) {
+        correct += 1;
+        totalPoints += pts;
+        const earnedChf = paidMode ? Math.max(0.02, Number((pts / 3000).toFixed(2))) : 0;
+        coinsChf = Number((coinsChf + earnedChf).toFixed(2));
+        setDogMood("happy");
+        playBark();
+        if (paidMode) {
+          playCoinClink(7);
+          spawnCoins();
+        }
+        const tpl = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+        const msg = tpl.replace("{name}", activePlayer);
+        document.getElementById("bubble").textContent = msg;
+        fb.textContent = paidMode
+          ? "✅ Helyes! +" + pts + " pt (" + elapsedSec.toFixed(1) + " mp, +" + earnedChf.toFixed(2) + " CHF)"
+          : "✅ Helyes! +" + pts + " pt (" + elapsedSec.toFixed(1) + " mp)";
+        fb.className = "feedback ok";
+        speakHu(msg);
+      } else {
+        setDogMood("sad");
+        playWhimper();
+        const tpl = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+        const msg = tpl.replace("{name}", activePlayer).replace("{ans}", String(q.ans));
+        document.getElementById("bubble").textContent = msg;
+        fb.textContent = "❌ " + q.a + " × " + q.b + " = " + q.ans + " (" + elapsedSec.toFixed(1) + " mp)";
+        fb.className = "feedback err";
+        speakHu(msg);
+      }
+
+      results.push({
+        num: idx + 1,
+        prompt: q.a + " × " + q.b,
+        userVal: timedOut ? "—" : userVal,
+        ans: q.ans,
+        isCorrect,
+        timedOut,
+        elapsedSec,
+        pts
+      });
+
+      updateBadges(elapsedSec);
+
+      clearTimeout(nextQTimeout);
+      nextQTimeout = setTimeout(() => {
+        idx += 1;
+        locked = false;
+        if (idx < currentTotalQ) {
+          setDogMood("idle");
+          renderQuestion();
+        } else {
+          finishRound();
+        }
+      }, 900);
+    }
+
+    function finishRound() {
+      clearInterval(tickInterval);
+      clearTimeout(nextQTimeout);
+      document.getElementById("quizBox").hidden = true;
+      document.getElementById("quizAbortRow").hidden = true;
+      document.getElementById("quizAbortRow").hidden = true;
+      document.getElementById("summaryBox").hidden = false;
+
+      const avgSec = totalElapsedSec / currentTotalQ;
+      const timeouts = results.filter((r) => r.timedOut).length;
+      const targetTotal = currentTotalQ * currentLimitSec;
+      const speedFactor = Math.max(0.6, Math.min(1.5, targetTotal / Math.max(totalElapsedSec, 1)));
+      const finalWeightedScore = Math.round(totalPoints * speedFactor);
+      const moneyLabel = paidMode ? coinsChf.toFixed(2) + " CHF" : "0.00 CHF (kikapcsolva)";
+
+      const NL = "\n";
+      const detailLines = results.map((r) =>
+        r.num + ". " + r.prompt + " = " + r.userVal + " | " + (r.timedOut ? "IDOTULLÉPES" : (r.isCorrect ? "JO" : "HIBAS (jo: " + r.ans + ")")) + " | " + r.elapsedSec.toFixed(1) + " mp | " + r.pts + " pt"
+      ).join(NL);
+
+      const baseSummary = activePlayer + " [" + getModeLabel() + "]: " + correct + "/" + currentTotalQ + " jó, pont: " + finalWeightedScore + ", átlag: " + avgSec.toFixed(1) + " mp, túllépés: " + timeouts + ", pénz: " + moneyLabel + ".";
+      lastReportText = baseSummary + NL + NL + "Reszletek:" + NL + detailLines;
+
+      const saved = saveDailyRecord(activePlayer, finalWeightedScore, moneyLabel, lastReportText);
+      dailyRecordScore = saved.record.score;
+
+      document.getElementById("summaryTitle").textContent = "🎉 Kész is van, " + activePlayer + "!";
+      document.getElementById("kpiGrid").innerHTML =
+        '<div class="kpi"><div class="val">' + correct + '/' + currentTotalQ + '</div><div class="lbl">Helyes válasz</div></div>' +
+        '<div class="kpi"><div class="val">' + finalWeightedScore + '</div><div class="lbl">Idő-súlyozott pont</div></div>' +
+        '<div class="kpi"><div class="val">' + dailyRecordScore + '</div><div class="lbl">Napi rekord</div></div>' +
+        '<div class="kpi"><div class="val">' + moneyLabel + '</div><div class="lbl">Pénz (CHF)</div></div>';
+      document.getElementById("summaryText").textContent = baseSummary + " (Napi rekord: " + dailyRecordScore + " pt)";
+
+      const tbody = document.getElementById("statsBody");
+      tbody.innerHTML = results.map((r) =>
+        '<tr>' +
+          '<td>' + r.num + '</td>' +
+          '<td><strong>' + r.prompt + '</strong></td>' +
+          '<td>' + r.userVal + (r.isCorrect ? '' : ' (jó: ' + r.ans + ')') + '</td>' +
+          '<td class="' + (r.isCorrect ? 'ok' : 'err') + '">' + (r.timedOut ? '⏱️ Lassú' : (r.isCorrect ? '✅ Jó' : '❌ Hibás')) + '</td>' +
+          '<td>' + r.elapsedSec.toFixed(1) + ' mp</td>' +
+          '<td><strong>' + r.pts + '</strong></td>' +
+        '</tr>'
+      ).join("");
+
+      const doneMsg = saved.isNewRecord
+        ? "Új napi rekord, " + activePlayer + "! " + finalWeightedScore + " pont!"
+        : "Szép volt, " + activePlayer + "! " + finalWeightedScore + " pont (napi rekord: " + dailyRecordScore + ").";
+      document.getElementById("bubble").textContent = doneMsg;
+      setDogMood("happy");
+      if (paidMode) {
+        playCoinClink(10);
+        spawnCoins();
+      }
+      speakHu(doneMsg);
+      updateMailto();
+    }
+
+    function resetParentEmail() {
+      const inp = document.getElementById("parentEmail");
+      inp.value = DEFAULT_PARENT_EMAIL;
+      updateMailto();
+      const statusEl = document.getElementById("emailStatus");
+      statusEl.textContent = "↩️ Alap e-mail visszaállítva: " + DEFAULT_PARENT_EMAIL;
+      statusEl.className = "feedback";
+    }
+
+    function updateMailto() {
+      const email = document.getElementById("parentEmail").value.trim() || DEFAULT_PARENT_EMAIL;
+      document.getElementById("mailtoFallback").href =
+        "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent("Sütikutyus – Eredmény (" + activePlayer + ")") + "&body=" + encodeURIComponent(lastReportText);
+    }
+
+    async function sendScoreEmail() {
+      const email = document.getElementById("parentEmail").value.trim();
+      const statusEl = document.getElementById("emailStatus");
+      if (!email || !email.includes("@")) {
+        statusEl.textContent = "Adj meg egy érvényes e-mail címet!";
+        statusEl.className = "feedback err";
+        return;
+      }
+      statusEl.textContent = "Küldés folyamatban...";
+      statusEl.className = "feedback";
+      try {
+        const res = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(email), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            _subject: "Sütikutyus – Eredmény (" + activePlayer + ")",
+            jatekos: activePlayer,
+            napi_rekord: dailyRecordScore,
+            penznem: paidMode ? "CHF" : "Kikapcsolva",
+            eredmeny: lastReportText,
+            idopont: new Date().toLocaleString("hu-HU")
+          })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        statusEl.textContent = "✅ Eredmény elküldve ide: " + email + " (ha első alkalom, erősítsd meg a postafiókban).";
+        statusEl.className = "feedback ok";
+      } catch (e) {
+        statusEl.textContent = "Nem sikerült az automatikus küldés. Kattints a „Levélprogramban” gombra!";
+        statusEl.className = "feedback err";
+      }
+    }
+
+    document.querySelectorAll(".player-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".player-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("customPlayerInput").value = "";
+        syncPlayerUI();
+      });
+    });
+    document.getElementById("customPlayerInput").addEventListener("input", () => {
+      if (document.getElementById("customPlayerInput").value.trim()) {
+        document.querySelectorAll(".player-btn").forEach((b) => b.classList.remove("active"));
+      } else if (!document.querySelector(".player-btn.active")) {
+        document.querySelector('.player-btn[data-player="Lizi"]').classList.add("active");
+      }
+      syncPlayerUI();
+    });
+
+    document.getElementById("startBtn").addEventListener("click", buildRound);
+    document.getElementById("abortBtn").addEventListener("click", abortGame);
+    document.getElementById("restartBtn").addEventListener("click", () => showLobby());
+    document.getElementById("speechToggleBtn").addEventListener("click", toggleSpeech);
+    document.getElementById("submitBtn").addEventListener("click", () => submitAnswer(false));
+    document.getElementById("answerInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitAnswer(false);
+    });
+    document.getElementById("resetEmailBtn").addEventListener("click", resetParentEmail);
+    document.getElementById("sendEmailBtn").addEventListener("click", sendScoreEmail);
+    document.getElementById("downloadTxtBtn").addEventListener("click", downloadTxtRecords);
+    document.getElementById("copyTxtBtn").addEventListener("click", copyTxtRecords);
+    document.getElementById("parentEmail").addEventListener("input", updateMailto);
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        gameMode = btn.dataset.mode || "mult29";
+        syncModeUI();
+      });
+    });
+
+    syncSpeechToggleUI();
+    syncModeUI();
+    showLobby();
+  </script>
+</body>
+</html>
