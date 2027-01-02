@@ -42,6 +42,70 @@
       position: relative;
       overflow: hidden;
     }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .title-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .version-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+    .top-toggles {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-left: auto;
+    }
+    button.mini-toggle {
+      padding: 6px 9px;
+      font-size: 0.76rem;
+      border-radius: 9px;
+      background: #f3e8ee;
+      color: var(--text);
+      border: 1px solid #e5d5de;
+      min-width: 0;
+      width: auto;
+    }
+    button.mini-toggle[aria-pressed="false"] {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+    button.plus-btn {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border-radius: 999px;
+      font-size: 1.35rem;
+      line-height: 1;
+      background: #f3e8ee;
+      color: var(--text);
+      border: 2px solid #e5d5de;
+    }
+    button.plus-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    textarea.extra-note {
+      width: 100%;
+      min-height: 68px;
+      border: 2px solid #e5d5de;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      resize: vertical;
+      margin-top: 8px;
+    }
     header {
       display: flex;
       flex-wrap: wrap;
@@ -282,8 +346,16 @@
 </head>
 <body>
   <div class="app">
+    <div class="top-bar">
+      <div class="title-wrap">
+        <h1 id="appTitle">🐶 Sütikutyus – Szorzótábla (2–9)</h1>
+        <span class="version-tag" id="versionTag">Verzió: v1.4.0</span>
+      </div>
+      <div class="top-toggles">
+        <button id="soundToggleBtn" type="button" class="mini-toggle" aria-pressed="true" title="Hangeffektek ki/be">🎵 BE</button>
+</div>
+    </div>
     <header>
-      <h1 id="appTitle">🐶 Sütikutyus – Szorzótábla (2–9)</h1>
       <div class="badges">
         <span class="badge" id="playerBadge">👤 Lizi</span>
         <span class="badge" id="scoreBadge">⭐ 0 / 0</span>
@@ -331,8 +403,7 @@
 
     <div class="controls" id="controlsBar" hidden>
 <button id="restartBtn" type="button" class="secondary">Új kör / Játékosváltás</button>
-      <button id="speechToggleBtn" type="button" class="secondary" aria-pressed="true">🔊 Beszéd: BE</button>
-      <span id="controlsLimitText" style="font-size:0.82rem;color:var(--muted);font-weight:600;">Limit: <strong>5 mp / feladat</strong> (2–9, 20 kérdés)</span>
+<span id="controlsLimitText" style="font-size:0.82rem;color:var(--muted);font-weight:600;">Limit: <strong>5 mp / feladat</strong> (2–9, 20 kérdés)</span>
     </div>
 
     <div class="lobby-box" id="lobbyBox">
@@ -341,7 +412,8 @@
           <button type="button" class="player-btn active" data-player="Lizi">Lizi</button>
           <button type="button" class="player-btn" data-player="Katica">Katica</button>
         </div>
-        <input id="customPlayerInput" type="text" maxlength="24" placeholder="Egyéb játékos neve..." aria-label="Egyéb játékos neve" />
+        <button id="addPlayerBtn" type="button" class="plus-btn" title="Új játékos hozzáadása" aria-expanded="false">+</button>
+        <input id="customPlayerInput" type="text" maxlength="24" placeholder="Egyéb játékos neve..." aria-label="Egyéb játékos neve" hidden />
       </div>
       <div class="mode-picker">
         <button type="button" class="mode-btn active" data-mode="mult29">✖️ Szorzótábla (2–9)</button>
@@ -387,6 +459,7 @@
       </div>
       <div class="action-row">
         <input id="parentEmail" type="email" value="attila.nagy8205@gmail.com" placeholder="Szülő e-mail címe" />
+        <textarea id="emailExtraNote" class="extra-note" maxlength="500" placeholder="Kiegészítés a levélhez (opcionális)..."></textarea>
         <button id="resetEmailBtn" type="button" class="secondary">↩️ Alap e-mail</button>
         <button id="sendEmailBtn" type="button">📧 Eredmény küldése</button>
         <a id="mailtoFallback" class="btn-link secondary" href="#">Levélprogramban</a>
@@ -411,6 +484,40 @@
     const TOO_SLOW_MSG = "Ezt gyorsabban kell!";
     const ARCHIVE_KEY = "cookiepuppy_daily_records_archive_v1";
     const SPEECH_PREF_KEY = "cookiepuppy_speech_enabled_v1";
+    const APP_VERSION = "v1.4.0";
+    const SOUND_PREF_KEY = "cookiepuppy_sound_enabled_v1";
+    const CUSTOM_PLAYERS_KEY = "cookiepuppy_custom_players_v1";
+
+    function setCookie(name, value, days = 30) {
+      try {
+        const maxAge = days * 86400;
+        document.cookie = name + "=" + encodeURIComponent(value) + "; max-age=" + maxAge + "; path=/; SameSite=Lax";
+      } catch (_) {}
+    }
+
+    function getCookie(name) {
+      try {
+        const parts = document.cookie ? document.cookie.split("; ") : [];
+        for (const p of parts) {
+          const eq = p.indexOf("=");
+          if (eq === -1) continue;
+          if (p.slice(0, eq) === name) return decodeURIComponent(p.slice(eq + 1));
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function readPersisted(key) {
+      const c = getCookie(key);
+      if (c !== null && c !== "") return c;
+      try { return localStorage.getItem(key); } catch (_) { return null; }
+    }
+
+    function writePersisted(key, value, days = 30) {
+      setCookie(key, value, days);
+      try { localStorage.setItem(key, value); } catch (_) {}
+    }
+
 
     const PRAISES = [
       "Szuper vagy, {name}! Csörögnek a frankok!",
@@ -424,28 +531,42 @@
       "Semmi gond, {name}! {ans} a jó válasz, gyakorlással menni fog!"
     ];
 
+    let soundEnabled = true;
     let speechEnabled = true;
-    try {
-      const savedSpeech = localStorage.getItem(SPEECH_PREF_KEY);
-      if (savedSpeech !== null) speechEnabled = savedSpeech === "true";
-    } catch (_) {}
+    const savedSound = readPersisted(SOUND_PREF_KEY);
+    if (savedSound !== null) soundEnabled = savedSound === "true";
+    const savedSpeech = readPersisted(SPEECH_PREF_KEY);
+    if (savedSpeech !== null) speechEnabled = savedSpeech === "true";
+
+    function syncSoundToggleUI() {
+      const btn = document.getElementById("soundToggleBtn");
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", String(soundEnabled));
+      btn.textContent = soundEnabled ? "🎵 BE" : "🔇 KI";
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      writePersisted(SOUND_PREF_KEY, String(soundEnabled), 365);
+      syncSoundToggleUI();
+    }
 
     function syncSpeechToggleUI() {
       const btn = document.getElementById("speechToggleBtn");
       if (!btn) return;
       btn.setAttribute("aria-pressed", String(speechEnabled));
-      btn.textContent = speechEnabled ? "🔊 Beszéd: BE" : "🔇 Beszéd: KI";
+      btn.textContent = speechEnabled ? "🔊 BE" : "🤐 KI";
     }
 
     function toggleSpeech() {
       speechEnabled = !speechEnabled;
-      try {
-        localStorage.setItem(SPEECH_PREF_KEY, String(speechEnabled));
-      } catch (_) {}
+      writePersisted(SPEECH_PREF_KEY, String(speechEnabled), 365);
       if (!speechEnabled && "speechSynthesis" in window) {
         try { window.speechSynthesis.cancel(); } catch (_) {}
       }
-      syncSpeechToggleUI();
+      renderSavedCustomPlayers();
+    syncSoundToggleUI();
+    syncSpeechToggleUI();
     }
 
     let audioCtx = null;
@@ -460,6 +581,7 @@
     }
 
     function playCoinClink(count = 6) {
+      if (!soundEnabled) return;
       const ctx = getCtx();
       if (!ctx) return;
       const notes = [2637, 3136, 3520, 4186, 4698];
@@ -477,6 +599,7 @@
     }
 
     function playBark() {
+      if (!soundEnabled) return;
       const ctx = getCtx();
       if (!ctx) return;
       [0, 0.16].forEach((offset) => {
@@ -495,6 +618,7 @@
     }
 
     function playWhimper() {
+      if (!soundEnabled) return;
       const ctx = getCtx();
       if (!ctx) return;
       const osc = ctx.createOscillator();
@@ -613,7 +737,7 @@
 
     function loadArchive() {
       try {
-        const raw = localStorage.getItem(ARCHIVE_KEY);
+        const raw = readPersisted(ARCHIVE_KEY);
         return raw ? JSON.parse(raw) : {};
       } catch (_) {
         return {};
@@ -622,13 +746,15 @@
 
     function saveArchive(archive) {
       try {
-        localStorage.setItem(ARCHIVE_KEY, JSON.stringify(archive));
+        const json = JSON.stringify(archive);
+        try { localStorage.setItem(ARCHIVE_KEY, json); } catch (_) {}
+        if (json.length < 3200) setCookie(ARCHIVE_KEY, json, 7);
       } catch (_) {}
     }
 
     function loadDailyRecord(player) {
       try {
-        const raw = localStorage.getItem(recordKey(player));
+        const raw = readPersisted(recordKey(player));
         return raw ? JSON.parse(raw) : null;
       } catch (_) {
         return null;
@@ -653,7 +779,10 @@
         };
         isNewRecord = true;
         try {
-          localStorage.setItem(recordKey(player), JSON.stringify(prev));
+          const fullJson = JSON.stringify(prev);
+          localStorage.setItem(recordKey(player), fullJson);
+          const compact = JSON.stringify({ day: prev.day, player: prev.player, score: prev.score, moneyLabel: prev.moneyLabel, savedAt: prev.savedAt });
+          setCookie(recordKey(player), compact, 2);
         } catch (_) {}
       } else if (reportText && !prev.reportText) {
         prev.reportText = reportText;
@@ -1021,9 +1150,15 @@
       statusEl.className = "feedback";
     }
 
+    function getComposedEmailText() {
+      const extra = (document.getElementById("emailExtraNote")?.value || "").trim();
+      if (!extra) return lastReportText;
+      return lastReportText + "\n\nMegjegyzes:\n" + extra;
+    }
+
     function updateMailto() {
       const email = document.getElementById("parentEmail").value.trim() || DEFAULT_PARENT_EMAIL;
-      const cleanBody = sanitizeEmailText(lastReportText);
+      const cleanBody = sanitizeEmailText(getComposedEmailText());
       const cleanSub = sanitizeEmailText("Sutikutyus - Eredmeny (" + activePlayer + ")");
       document.getElementById("mailtoFallback").href =
         "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent(cleanSub) + "&body=" + encodeURIComponent(cleanBody);
@@ -1060,7 +1195,7 @@
             mod: sanitizeEmailText(getModeLabel()),
             napi_rekord: dailyRecordScore,
             penznem: paidMode ? "CHF" : "Kikapcsolva",
-            eredmeny: sanitizeEmailText(lastReportText),
+            eredmeny: sanitizeEmailText(getComposedEmailText()),
             idopont: new Date().toLocaleString("hu-HU")
           })
         });
@@ -1093,7 +1228,69 @@
     document.getElementById("startBtn").addEventListener("click", buildRound);
     document.getElementById("abortBtn").addEventListener("click", abortGame);
     document.getElementById("restartBtn").addEventListener("click", () => showLobby());
+    document.getElementById("soundToggleBtn").addEventListener("click", toggleSound);
     document.getElementById("speechToggleBtn").addEventListener("click", toggleSpeech);
+    document.getElementById("emailExtraNote").addEventListener("input", updateMailto);
+
+    function loadCustomPlayers() {
+      try {
+        const raw = readPersisted(CUSTOM_PLAYERS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+
+    function saveCustomPlayer(name) {
+      const clean = normalizeName(name);
+      if (!clean || isKnownPlayer(clean)) return;
+      const list = loadCustomPlayers();
+      if (!list.some((x) => x.toLowerCase() === clean.toLowerCase())) {
+        list.push(clean);
+        writePersisted(CUSTOM_PLAYERS_KEY, JSON.stringify(list.slice(-8)), 30);
+      }
+    }
+
+    function renderSavedCustomPlayers() {
+      const row = document.querySelector(".player-buttons-row");
+      if (!row) return;
+      row.querySelectorAll(".player-btn.custom-saved").forEach((el) => el.remove());
+      for (const name of loadCustomPlayers()) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "player-btn custom-saved";
+        btn.dataset.player = name;
+        btn.textContent = name;
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".player-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const inp = document.getElementById("customPlayerInput");
+          inp.value = "";
+          inp.hidden = true;
+          document.getElementById("addPlayerBtn").classList.remove("active");
+          document.getElementById("addPlayerBtn").setAttribute("aria-expanded", "false");
+          syncPlayerUI();
+        });
+        row.appendChild(btn);
+      }
+    }
+
+    document.getElementById("addPlayerBtn").addEventListener("click", () => {
+      const inp = document.getElementById("customPlayerInput");
+      const btn = document.getElementById("addPlayerBtn");
+      const show = inp.hidden;
+      inp.hidden = !show;
+      btn.classList.toggle("active", show);
+      btn.setAttribute("aria-expanded", String(show));
+      if (show) inp.focus();
+    });
+
+    document.getElementById("customPlayerInput").addEventListener("change", () => {
+      const val = normalizeName(document.getElementById("customPlayerInput").value);
+      if (val) {
+        saveCustomPlayer(val);
+        renderSavedCustomPlayers();
+      }
+    });
     document.getElementById("submitBtn").addEventListener("click", () => submitAnswer(false));
     document.getElementById("answerInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") submitAnswer(false);
