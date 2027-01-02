@@ -89,6 +89,26 @@
       min-width: 0;
       overflow-wrap: anywhere;
     }
+    #dogWrap { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease; }
+    #dogWrap:hover { transform: scale(1.04); }
+    .dog-beg { animation: dogBeg 0.55s ease-in-out 2; }
+    @keyframes dogBeg {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      35% { transform: translateY(-10px) rotate(-10deg); }
+      70% { transform: translateY(-12px) rotate(-6deg); }
+    }
+    .dog-spin { animation: dogSpin 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1; }
+    @keyframes dogSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.08); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .dog-shake { animation: dogShake 0.45s ease-in-out 2; }
+    @keyframes dogShake {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      25% { transform: translateX(-7px) rotate(-5deg); }
+      75% { transform: translateX(7px) rotate(5deg); }
+    }
     .dog-jump { animation: dogJump 0.45s ease 2; }
     @keyframes dogJump {
       0%, 100% { transform: translateY(0); }
@@ -950,7 +970,7 @@
 
       const NL = "\n";
       const detailLines = results.map((r) =>
-        r.num + ". " + r.prompt + " = " + r.userVal + " | " + (r.timedOut ? "IDOTULLÉPES" : (r.isCorrect ? "JO" : "HIBAS (jo: " + r.ans + ")")) + " | " + r.elapsedSec.toFixed(1) + " mp | " + r.pts + " pt"
+        r.num + ". " + r.prompt.replace("×", "x") + " = " + r.userVal + " | " + (r.timedOut ? "IDOTULLÉPES" : (r.isCorrect ? "JO" : "HIBAS (jo: " + r.ans + ")")) + " | " + r.elapsedSec.toFixed(1) + " mp | " + r.pts + " pt"
       ).join(NL);
 
       const baseSummary = activePlayer + " [" + getModeLabel() + "]: " + correct + "/" + currentTotalQ + " jó, pont: " + finalWeightedScore + ", átlag: " + avgSec.toFixed(1) + " mp, túllépés: " + timeouts + ", pénz: " + moneyLabel + ".";
@@ -1003,8 +1023,20 @@
 
     function updateMailto() {
       const email = document.getElementById("parentEmail").value.trim() || DEFAULT_PARENT_EMAIL;
+      const cleanBody = sanitizeEmailText(lastReportText);
+      const cleanSub = sanitizeEmailText("Sutikutyus - Eredmeny (" + activePlayer + ")");
       document.getElementById("mailtoFallback").href =
-        "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent("Sütikutyus – Eredmény (" + activePlayer + ")") + "&body=" + encodeURIComponent(lastReportText);
+        "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent(cleanSub) + "&body=" + encodeURIComponent(cleanBody);
+    }
+
+    function sanitizeEmailText(raw) {
+      return String(raw || "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n")
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+        .replace(/[×]/g, "x")
+        .replace(/[–—]/g, "-")
+        .trim();
     }
 
     async function sendScoreEmail() {
@@ -1022,11 +1054,13 @@
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({
-            _subject: "Sütikutyus – Eredmény (" + activePlayer + ")",
-            jatekos: activePlayer,
+            _subject: sanitizeEmailText("Sutikutyus - Eredmeny (" + activePlayer + ")"),
+            _template: "table",
+            jatekos: sanitizeEmailText(activePlayer),
+            mod: sanitizeEmailText(getModeLabel()),
             napi_rekord: dailyRecordScore,
             penznem: paidMode ? "CHF" : "Kikapcsolva",
-            eredmeny: lastReportText,
+            eredmeny: sanitizeEmailText(lastReportText),
             idopont: new Date().toLocaleString("hu-HU")
           })
         });
@@ -1078,6 +1112,73 @@
         syncModeUI();
       });
     });
+
+    let trickIndex = 0;
+    let trickLock = false;
+    const DOG_TRICKS = [
+      {
+        name: "bark",
+        mood: "happy",
+        animClass: "dog-jump",
+        msg: "Vau-vau! Rudi ugatott egyet!",
+        sound: () => playBark()
+      },
+      {
+        name: "beg",
+        mood: "sad",
+        animClass: "dog-beg",
+        msg: "Nyüüü... kérek még egy sütit!",
+        sound: () => playWhimper()
+      },
+      {
+        name: "spin",
+        mood: "happy",
+        animClass: "dog-spin",
+        msg: "Hűha, forgás! Szédülök a sok matektól!",
+        sound: () => playCoinClink(4)
+      },
+      {
+        name: "shake",
+        mood: "idle",
+        animClass: "dog-shake",
+        msg: "Pacsi! Ügyes vagy!",
+        sound: () => { playBark(); }
+      }
+    ];
+
+    function triggerDogTrick() {
+      if (trickLock) return;
+      trickLock = true;
+      const trick = DOG_TRICKS[trickIndex % DOG_TRICKS.length];
+      trickIndex += 1;
+
+      const wrap = document.getElementById("dogWrap");
+      const bubble = document.getElementById("bubble");
+      wrap.classList.remove("dog-jump", "dog-beg", "dog-spin", "dog-shake");
+      void wrap.offsetWidth;
+      wrap.classList.add(trick.animClass);
+
+      setDogMood(trick.mood);
+      if (trick.sound) trick.sound();
+      if (bubble && document.getElementById("quizBox").hidden === true) {
+        bubble.textContent = trick.msg;
+      }
+      speakHu(trick.msg);
+
+      setTimeout(() => {
+        wrap.classList.remove("dog-jump", "dog-beg", "dog-spin", "dog-shake");
+        if (document.getElementById("quizBox").hidden === true) {
+          setDogMood("idle");
+        }
+        trickLock = false;
+      }, 950);
+    }
+
+    const dogWrapEl = document.getElementById("dogWrap");
+    if (dogWrapEl) {
+      dogWrapEl.title = "Kattints Rudira egy trükkért!";
+      dogWrapEl.addEventListener("click", triggerDogTrick);
+    }
 
     syncSpeechToggleUI();
     syncModeUI();
