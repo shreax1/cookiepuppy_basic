@@ -59,9 +59,11 @@
     }
     .top-toggles {
       display: flex;
+      flex-wrap: nowrap;
       gap: 6px;
       align-items: center;
       margin-left: auto;
+      flex-shrink: 0;
     }
     button.mini-toggle {
       padding: 6px 9px;
@@ -353,7 +355,8 @@
       </div>
       <div class="top-toggles">
         <button id="soundToggleBtn" type="button" class="mini-toggle" aria-pressed="true" title="Hangeffektek ki/be">🎵 BE</button>
-</div>
+        <button id="speechToggleBtn" type="button" class="mini-toggle" aria-pressed="true" title="Beszéd ki/be">🔊 BE</button>
+      </div>
     </div>
     <header>
       <div class="badges">
@@ -564,9 +567,7 @@
       if (!speechEnabled && "speechSynthesis" in window) {
         try { window.speechSynthesis.cancel(); } catch (_) {}
       }
-      renderSavedCustomPlayers();
-    syncSoundToggleUI();
-    syncSpeechToggleUI();
+      syncSpeechToggleUI();
     }
 
     let audioCtx = null;
@@ -955,7 +956,6 @@
       document.getElementById("quizBox").hidden = false;
       document.getElementById("quizAbortRow").hidden = false;
       document.getElementById("controlsBar").hidden = false;
-      document.getElementById("quizAbortRow").hidden = false;
       document.getElementById("emailStatus").textContent = "";
       document.getElementById("bubble").textContent = "Hajrá " + activePlayer + "! " + currentLimitSec + " mp / feladat!";
       setDogMood("happy");
@@ -1086,7 +1086,6 @@
       clearInterval(tickInterval);
       clearTimeout(nextQTimeout);
       document.getElementById("quizBox").hidden = true;
-      document.getElementById("quizAbortRow").hidden = true;
       document.getElementById("quizAbortRow").hidden = true;
       document.getElementById("summaryBox").hidden = false;
 
